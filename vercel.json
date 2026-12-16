@@ -1,5 +1,8 @@
 {
   "rewrites": [
     { "source": "/", "destination": "/concept-b.html" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }
   ]
 }
