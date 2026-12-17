@@ -1,6 +1,7 @@
 {
   "rewrites": [
-    { "source": "/", "destination": "/concept-b.html" }
+    { "source": "/", "destination": "/concept-b.html" },
+    { "source": "/privacy", "destination": "/privacy.html" }
   ],
   "headers": [
     { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }
