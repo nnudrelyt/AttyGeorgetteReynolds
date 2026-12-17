@@ -65,6 +65,7 @@ module.exports = async function handler(req, res) {
   if (f.email && !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(f.email)) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
   }
+  if (body.acknowledged !== 'yes') return res.status(400).json({ error: 'Please accept the disclaimer.' });
 
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   if (!(await passesCaptcha(body.captcha, ip))) return res.status(403).json({ error: 'Spam check failed.' });

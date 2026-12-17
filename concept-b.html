@@ -934,6 +934,13 @@
   #contact .field input[aria-invalid="true"]{border-color:#8c2f23}
   #contact .contact-right .btn[disabled]{opacity:.6;cursor:default;pointer-events:none}
   .form-done:focus{outline:none}
+  /* ── disclaimer checkbox ── */
+  .ack{margin:-8px 0 26px}
+  .ack label{display:flex;align-items:flex-start;gap:14px;min-height:44px;font-size:15px;line-height:1.6;color:var(--muted);cursor:pointer}
+  .ack label span{text-wrap:pretty}
+  .ack input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--forest);cursor:pointer}
+  .ack input:focus-visible,.ack input[aria-invalid="true"]{outline:2px solid var(--forest);outline-offset:2px}
+  .ack input[aria-invalid="true"]{outline-color:#8c2f23}
 </style>
 </head>
 <body>
@@ -1194,6 +1201,7 @@
         <div class="field"><label for="em">Email</label><input id="em" name="email" type="email" autocomplete="email" maxlength="200" aria-describedby="em-err"><p class="field-err" id="em-err" hidden></p></div>
       </div>
       <div class="field"><label for="msg">Tell me about your transaction</label><textarea id="msg" name="message" maxlength="5000"></textarea></div>
+      <div class="ack"><label for="ack"><input id="ack" name="acknowledged" type="checkbox" value="yes" required aria-describedby="ack-err"><span>I understand that sending this message doesn't create an attorney-client relationship, and that I shouldn't include confidential or time-sensitive information.</span></label><p class="field-err" id="ack-err" hidden></p></div>
       <button class="btn" type="submit">Send message</button>
       <p class="form-fail" id="form-fail" role="alert" hidden>Your message didn't go through. Please try again, or call me at <a href="tel:+13125729189">(312) 572-9189</a>.</p>
     </form>
@@ -1259,12 +1267,13 @@
       check('firstName', val('firstName') ? '' : 'Please enter your first name.');
       check('phone', val('phone') || val('email') ? '' : 'Please add a phone number or an email.');
       check('email', val('email') && !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(val('email')) ? 'Please check this email address.' : '');
+      check('acknowledged', form.elements.acknowledged.checked ? '' : 'Please check this box to send your message.');
       if (bad.length) bad[0].focus();
       return !bad.length;
     }
     form.addEventListener('input', function(e){
       if (e.target.name === 'email' || e.target.name === 'phone'){ setError('phone',''); setError('email',''); }
-      else if (e.target.name === 'firstName') setError('firstName','');
+      else if (e.target.name === 'firstName' || e.target.name === 'acknowledged') setError(e.target.name,'');
     });
     form.addEventListener('submit', async function(e){
       e.preventDefault();
