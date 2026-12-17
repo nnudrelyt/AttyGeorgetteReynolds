@@ -5,6 +5,8 @@
 //   RESEND_API_KEY      Resend API key
 //   CONTACT_TO_EMAIL    hello@georgettereynoldslaw.com
 //   CONTACT_FROM_EMAIL  verified sender, e.g. "Georgette Reynolds Website <website@send.georgettereynoldslaw.com>"
+//   RECAPTCHA_SECRET_KEY  reCAPTCHA v3 secret. When set, every submit needs a passing token
+//   RECAPTCHA_MIN_SCORE   optional; 0-1, default 0.5. Lower lets more through, higher blocks more
 
 const LIMITS = { firstName: 80, lastName: 80, phone: 40, email: 200, message: 5000 };
 
@@ -16,6 +18,30 @@ const clean = (value, key) => {
   const s = typeof value === 'string' ? value.trim().slice(0, LIMITS[key]) : '';
   return key === 'message' ? s : s.replace(/[\r\n]+/g, ' ');
 };
+
+// reCAPTCHA v3 check. Returns true to allow. Off (true) when no secret is set.
+// If Google itself can't be reached the message is allowed rather than losing a real inquiry.
+async function passesCaptcha(token, ip) {
+  const secret = process.env.RECAPTCHA_SECRET_KEY;
+  if (!secret) return true;
+  if (typeof token !== 'string' || !token) { console.warn('captcha: missing token'); return false; }
+  try {
+    const params = new URLSearchParams({ secret, response: token });
+    if (ip) params.set('remoteip', ip);
+    const r = await fetch('https://www.google.com/recaptcha/api/siteverify', {
+      method: 'POST', body: params, signal: AbortSignal.timeout(5000)
+    });
+    if (!r.ok) { console.error('captcha: siteverify', r.status); return true; }
+    const v = await r.json();
+    const min = Number(process.env.RECAPTCHA_MIN_SCORE || 0.5);
+    const ok = v.success === true && v.action === 'contact' && v.score >= min;
+    if (!ok) console.warn('captcha: rejected', JSON.stringify({ success: v.success, score: v.score, action: v.action, errors: v['error-codes'] }));
+    return ok;
+  } catch (err) {
+    console.error('captcha: unexpected', err);
+    return true;
+  }
+}
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -39,6 +65,9 @@ module.exports = async function handler(req, res) {
   if (f.email && !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(f.email)) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
   }
+
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  if (!(await passesCaptcha(body.captcha, ip))) return res.status(403).json({ error: 'Spam check failed.' });
 
   const { RESEND_API_KEY, CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL } = process.env;
   if (!RESEND_API_KEY || !CONTACT_TO_EMAIL || !CONTACT_FROM_EMAIL) {

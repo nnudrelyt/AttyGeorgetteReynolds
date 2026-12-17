@@ -1221,6 +1221,25 @@
     }
   }
 
+  /* ── reCAPTCHA v3 (invisible; scores each submit). Empty = off. The secret lives in Vercel as RECAPTCHA_SECRET_KEY. ── */
+  var RECAPTCHA_SITE_KEY = '';
+  if (RECAPTCHA_SITE_KEY) {
+    var rc = document.createElement('script');
+    rc.src = 'https://www.google.com/recaptcha/api.js?render=' + RECAPTCHA_SITE_KEY;
+    rc.async = true; document.head.appendChild(rc);
+  }
+  /* Resolves to a token, or '' if reCAPTCHA is off or blocked (the API then decides). */
+  function captchaToken(){
+    return new Promise(function(resolve){
+      if (!RECAPTCHA_SITE_KEY || !window.grecaptcha) return resolve('');
+      var t = setTimeout(function(){ resolve(''); }, 8000);
+      var finish = function(tok){ clearTimeout(t); resolve(tok || ''); };
+      grecaptcha.ready(function(){
+        grecaptcha.execute(RECAPTCHA_SITE_KEY, { action: 'contact' }).then(finish, function(){ finish(''); });
+      });
+    });
+  }
+
   /* ── contact form ── */
   (function(){
     var form = document.getElementById('contact-form');
@@ -1253,11 +1272,13 @@
       fail.hidden = true;
       if (!validate()) return;
       btn.disabled = true; btn.textContent = 'Sending';
+      var data = Object.fromEntries(new FormData(form));
+      data.captcha = await captchaToken();
       var ctl = new AbortController(), timer = setTimeout(function(){ ctl.abort(); }, 20000);
       try {
         var r = await fetch('/api/contact', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
-          body: JSON.stringify(Object.fromEntries(new FormData(form)))
+          body: JSON.stringify(data)
         });
         if (!r.ok) throw new Error('contact ' + r.status);
         form.hidden = true;
