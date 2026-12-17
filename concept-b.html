@@ -1248,6 +1248,24 @@
     });
   }
 
+  /* ── Google Analytics 4. Empty = off. Runs only on the live domain, so previews and local tests never count. ── */
+  var GA_MEASUREMENT_ID = 'G-FXM01XXCYB';
+  var GA_ON = !!GA_MEASUREMENT_ID && location.hostname === 'www.georgettereynoldslaw.com';
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){ dataLayer.push(arguments); }
+  if (GA_ON) {
+    var ga = document.createElement('script');
+    ga.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_MEASUREMENT_ID;
+    ga.async = true; document.head.appendChild(ga);
+    gtag('js', new Date());
+    gtag('config', GA_MEASUREMENT_ID);
+  }
+  /* Event names only: never pass anything a visitor typed into the form. */
+  function track(name){ if (GA_ON) gtag('event', name); }
+  document.addEventListener('click', function(e){
+    if (e.target.closest && e.target.closest('a[href^="tel:"]')) track('phone_call');
+  });
+
   /* ── contact form ── */
   (function(){
     var form = document.getElementById('contact-form');
@@ -1290,6 +1308,7 @@
           body: JSON.stringify(data)
         });
         if (!r.ok) throw new Error('contact ' + r.status);
+        track('generate_lead');
         form.hidden = true;
         document.querySelectorAll('.contact-right > .form-hed, .contact-right > .form-sub').forEach(function(el){ el.hidden = true; });
         done.hidden = false;
